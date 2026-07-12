@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI News Hub — 全球 AI 资讯 + 硬件价格雷达</title>
+<meta name="description" content="40+数据源，中英文全覆盖，每日自动聚合 LLM/Agent/开源/AI硬件/论文/工具 + 消费级GPU/CPU/内存价格追踪">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════ DESIGN SYSTEM ═══════════════ */
+:root {
+  --bg-primary: #06060c; --bg-secondary: #0e0e1a;
+  --bg-tertiary: #161627; --bg-card: #111122;
+  --bg-card-hover: #181833; --text-primary: #eaeaef;
+  --text-secondary: #9090a8; --text-muted: #606078;
+  --border: #1e1e35; --border-hover: #2a2a48;
+  --accent-blue: #4f8fff; --accent-blue-dim: rgba(79,143,255,0.12);
+  --accent-purple: #a855f7; --accent-purple-dim: rgba(168,85,247,0.12);
+  --accent-green: #22c55e; --accent-green-dim: rgba(34,197,94,0.12);
+  --accent-orange: #f59e0b; --accent-orange-dim: rgba(245,158,11,0.12);
+  --accent-pink: #ec4899; --accent-pink-dim: rgba(236,72,153,0.12);
+  --accent-cyan: #06b6d4; --accent-cyan-dim: rgba(6,182,212,0.12);
+  --accent-red: #ef4444; --accent-red-dim: rgba(239,68,68,0.12);
+  --gradient-hero: linear-gradient(135deg, #4f8fff 0%, #a855f7 50%, #ec4899 100%);
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03);
+  --shadow-card-hover: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06);
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px;
+  --ease-out: cubic-bezier(0.16,1,0.3,1);
+}
+
+[data-theme="light"] {
+  --bg-primary: #f8f8fc; --bg-secondary: #fff; --bg-tertiary: #f0f0f5;
+  --bg-card: #fff; --bg-card-hover: #f5f5fa;
+  --text-primary: #1a1a2e; --text-secondary: #606080;
+  --text-muted: #a0a0b8; --border: #e2e2ed; --border-hover: #c8c8d8;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06); --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter','Noto Sans SC',-apple-system,sans-serif;
+  background: var(--bg-primary); color: var(--text-primary);
+  line-height: 1.6; min-height: 100vh; overflow-x: hidden;
+  transition: background .2s var(--ease-out), color .2s var(--ease-out);
+}
+a { color: var(--accent-blue); text-decoration: none; }
+a:hover { color: var(--accent-purple); }
+
+/* ═══════════════ PARTICLES ═══════════════ */
+#particles { position: fixed; top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.35; }
+
+/* ═══════════════ LAYOUT ═══════════════ */
+.container { max-width:1320px; margin:0 auto; padding:0 24px; position:relative; z-index:1; }
+
+/* ═══════════════ HEADER ═══════════════ */
+.header { position:sticky;top:0;z-index:100;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px);
+  background:rgba(6,6,12,.78); border-bottom:1px solid var(--border); transition:all .2s var(--ease-out); }
+[data-theme="light"] .header { background:rgba(248,248,252,.78); }
+.header-inner { display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px; }
+
+.logo { display:flex;align-items:center;gap:8px;font-size:1.15rem;font-weight:700;color:var(--text-primary);white-space:nowrap; }
+.logo-icon { width:32px;height:32px;background:var(--gradient-hero);border-radius:var(--radius-sm);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem; }
+
+.search-box { position:relative;flex:1;max-width:360px; }
+.search-box input { width:100%;height:38px;padding:0 14px 0 38px;border-radius:19px;border:1px solid var(--border);
+  background:var(--bg-tertiary);color:var(--text-primary);font-size:.85rem;font-family:inherit;
+  outline:none;transition:all .2s var(--ease-out); }
+.search-box input:focus { border-color:var(--accent-blue);box-shadow:0 0 0 3px var(--accent-blue-dim); }
+.search-box .si { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.85rem; }
+
+.btn { height:34px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--bg-tertiary);color:var(--text-secondary);font-size:.82rem;font-family:inherit;font-weight:500;
+  cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s var(--ease-out);white-space:nowrap; }
+.btn:hover { background:var(--bg-card-hover);color:var(--text-primary);border-color:var(--border-hover); }
+.btn-primary { background:var(--accent-blue);color:#fff;border-color:var(--accent-blue); }
+.btn-primary:hover { background:#3d7be6;color:#fff; }
+.btn-sm { height:28px;padding:0 10px;font-size:.78rem; }
+.btn-accent { font-size:.72rem;padding:2px 8px;border-radius:10px;height:auto; }
+
+/* Nav Tabs */
+.nav-tabs { display:flex;gap:4px;margin:0 8px; }
+.nav-tab { height:34px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid transparent;
+  background:transparent;color:var(--text-muted);font-size:.82rem;font-family:inherit;font-weight:500;
+  cursor:pointer;transition:all .15s var(--ease-out);white-space:nowrap; }
+.nav-tab:hover { color:var(--text-primary);background:var(--bg-tertiary); }
+.nav-tab.active { background:var(--bg-tertiary);color:var(--text-primary);border-color:var(--border);font-weight:600; }
+
+.theme-toggle { width:34px;height:34px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-tertiary);color:var(--text-secondary);font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s var(--ease-out); }
+.theme-toggle:hover { color:var(--accent-orange); }
+
+/* ═══════════════ STATS BAR ═══════════════ */
+.stats-bar { display:flex;gap:14px;padding:20px 0;flex-wrap:wrap; }
+.stat-card { flex:1;min-width:130px;padding:18px 20px;background:var(--bg-card);
+  border:1px solid var(--border);border-radius:var(--radius-md);
+  box-shadow:var(--shadow-card);position:relative;overflow:hidden;
+  transition:all .2s var(--ease-out);cursor:default; }
+.stat-card::before { content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--radius-md) var(--radius-md) 0 0; }
+.stat-card:nth-child(1)::before { background:var(--accent-blue); }
+.stat-card:nth-child(2)::before { background:var(--accent-purple); }
+.stat-card:nth-child(3)::before { background:var(--accent-green); }
+.stat-card:nth-child(4)::before { background:var(--accent-orange); }
+.stat-card:nth-child(5)::before { background:var(--accent-pink); }
+.stat-card:hover { box-shadow:var(--shadow-card-hover);transform:translateY(-1px); }
+.stat-value { font-size:1.8rem;font-weight:800;line-height:1.2;
+  background:var(--gradient-hero);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.stat-label { font-size:.75rem;color:var(--text-muted);margin-top:3px;font-weight:500;text-transform:uppercase;letter-spacing:.04em; }
+
+/* ═══════════════ TREND CHART ═══════════════ */
+.chart-panel { background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow-card); }
+.chart-panel h3 { font-size:.85rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px;display:flex;align-items:center;gap:6px; }
+#trendChart { width:100%;height:160px;display:block; }
+
+/* ═══════════════ TAG CLOUD ═══════════════ */
+.tag-cloud { display:flex;flex-wrap:wrap;gap:6px;padding:4px 0; }
+.tag-item { padding:4px 10px;border-radius:12px;font-size:.75rem;font-weight:500;cursor:pointer;
+  border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-secondary);
+  transition:all .15s var(--ease-out);white-space:nowrap; }
+.tag-item:hover { background:var(--bg-card-hover);border-color:var(--accent-blue);color:var(--accent-blue); }
+.tag-item.active { background:var(--accent-blue-dim);border-color:var(--accent-blue);color:var(--accent-blue);font-weight:600; }
+.tag-size-s { font-size:.7rem;opacity:.7; } .tag-size-m { font-size:.78rem;opacity:.85; }
+.tag-size-l { font-size:.88rem;font-weight:600; } .tag-size-xl { font-size:.95rem;font-weight:700; }
+
+/* ═══════════════ SECTIONS ═══════════════ */
+.section-header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 12px; }
+.section-header h2 { font-size:1.2rem;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:6px; }
+.view-toggle { display:flex;gap:2px;background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px;border:1px solid var(--border); }
+.view-toggle button { padding:5px 10px;border:none;background:none;color:var(--text-muted);font-size:.8rem;cursor:pointer;border-radius:4px;transition:all .15s; }
+.view-toggle button.active { background:var(--accent-blue);color:#fff; }
+
+/* ═══════════════ TOP SECTION ═══════════════ */
+.top-articles { display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding-bottom:16px; }
+
+/* ═══════════════ CLUSTER CARDS ═══════════════ */
+.cluster-section { padding-bottom:8px; }
+.cluster-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding-bottom:16px; }
+.cluster-card { background:var(--bg-card);border:2px solid var(--border);border-radius:var(--radius-lg);
+  padding:20px;box-shadow:var(--shadow-card);transition:all .25s var(--ease-out);
+  cursor:pointer;position:relative;overflow:hidden; }
+.cluster-card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--accent-orange),var(--accent-pink),var(--accent-purple));
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+.cluster-card:hover { box-shadow:var(--shadow-card-hover);transform:translateY(-2px);border-color:var(--border-hover); }
+.cluster-card .cluster-badge { display:flex;align-items:center;gap:8px;margin-bottom:10px; }
+.cluster-card .cluster-fire { font-size:1.3rem; }
+.cluster-card .cluster-stats { display:flex;gap:6px;flex-wrap:wrap; }
+.cluster-card .cluster-stat { font-size:.7rem;padding:3px 8px;border-radius:10px;background:var(--bg-tertiary);
+  color:var(--text-secondary);font-weight:500;white-space:nowrap; }
+.cluster-card .cluster-stat.multi { background:var(--accent-orange-dim);color:var(--accent-orange);font-weight:700; }
+.cluster-card h4 { font-size:.9rem;font-weight:600;line-height:1.4;color:var(--text-primary);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px; }
+.cluster-card .cluster-sources { font-size:.72rem;color:var(--text-muted);
+  display:flex;align-items:center;gap:4px;flex-wrap:wrap; }
+.cluster-card .cluster-articles { margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+  display:none;max-height:300px;overflow-y:auto; }
+.cluster-card.expanded .cluster-articles { display:flex;flex-direction:column;gap:8px; }
+.cluster-card .cluster-article { font-size:.8rem;padding:6px 8px;border-radius:var(--radius-sm);
+  background:var(--bg-tertiary);transition:background .15s; }
+.cluster-card .cluster-article:hover { background:var(--bg-card-hover); }
+.cluster-card .cluster-article a { font-weight:500;display:block;line-height:1.35; }
+.cluster-card .cluster-article .ca-meta { font-size:.7rem;color:var(--text-muted);margin-top:2px; }
+.cluster-empty { text-align:center;padding:20px;color:var(--text-muted);font-size:.85rem;grid-column:1/-1; display:none; }
+
+/* ═══════════════ FILTERS ═══════════════ */
+.filter-bar { display:flex;gap:6px;padding:8px 0;flex-wrap:wrap;align-items:center; }
+.filter-pill { height:30px;padding:0 14px;border-radius:15px;border:1px solid var(--border);
+  background:var(--bg-tertiary);color:var(--text-secondary);font-size:.8rem;font-family:inherit;font-weight:500;
+  cursor:pointer;transition:all .15s var(--ease-out);white-space:nowrap; }
+.filter-pill:hover { background:var(--bg-card-hover);color:var(--text-primary); }
+.filter-pill.active { background:var(--accent-blue-dim);color:var(--accent-blue);border-color:var(--accent-blue);font-weight:600; }
+.filter-pill .count { display:inline-block;padding:1px 5px;margin-left:3px;border-radius:8px;background:rgba(255,255,255,.1);font-size:.7rem;font-weight:600; }
+
+/* ═══════════════ ARTICLE GRID ═══════════════ */
+.article-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px;padding-bottom:32px; }
+
+.article-card { background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:22px;box-shadow:var(--shadow-card);transition:all .25s var(--ease-out);
+  position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;
+  content-visibility:auto;contain-intrinsic-size:auto 200px; }
+.article-card::after { content:'';position:absolute;inset:0;border-radius:var(--radius-lg);opacity:0;transition:opacity .25s;
+  background:linear-gradient(135deg,rgba(79,143,255,.05),rgba(168,85,247,.03));pointer-events:none; }
+.article-card:hover { box-shadow:var(--shadow-card-hover);transform:translateY(-2px);border-color:var(--border-hover); }
+.article-card:hover::after { opacity:1; }
+.article-card .card-top { display:flex;align-items:flex-start;justify-content:space-between;gap:8px; }
+.article-card .card-cats { display:flex;gap:4px;flex-wrap:wrap; }
+.cat-tag { padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap; }
+.cat-LLM { background:var(--accent-blue-dim);color:var(--accent-blue); }
+.cat-Agent { background:var(--accent-purple-dim);color:var(--accent-purple); }
+.cat-开源动态 { background:var(--accent-green-dim);color:var(--accent-green); }
+.cat-行业新闻 { background:var(--accent-orange-dim);color:var(--accent-orange); }
+.cat-深度文章 { background:var(--accent-cyan-dim);color:var(--accent-cyan); }
+.cat-AI工具 { background:var(--accent-pink-dim);color:var(--accent-pink); }
+.cat-AI硬件 { background:var(--accent-red-dim);color:var(--accent-red); }
+.article-card h3 { font-size:.98rem;font-weight:600;line-height:1.45;color:var(--text-primary);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+.article-card h3 a { color:inherit; } .article-card h3 a:hover { color:var(--accent-blue); }
+.article-card .summary { font-size:.84rem;color:var(--text-secondary);line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1; }
+.article-card .card-tags { display:flex;gap:4px;flex-wrap:wrap; }
+.article-card .card-tags span { font-size:.68rem;padding:1px 7px;border-radius:8px;
+  background:var(--bg-tertiary);color:var(--text-muted);cursor:pointer; }
+.article-card .card-tags span:hover { background:var(--accent-blue-dim);color:var(--accent-blue); }
+.article-card .card-meta { display:flex;align-items:center;gap:10px;font-size:.75rem;color:var(--text-muted);
+  padding-top:6px;border-top:1px solid var(--border);flex-wrap:wrap; }
+.article-card .source-name { font-weight:600;color:var(--text-secondary); }
+.relevance-dot { width:5px;height:5px;border-radius:50%;display:inline-block; }
+.relevance-high { background:var(--accent-green); } .relevance-mid { background:var(--accent-orange); }
+
+/* ═══════════════ TIMELINE VIEW ═══════════════ */
+.timeline-view .article-card { display:flex;flex-direction:row;align-items:flex-start;gap:16px;padding:16px 20px; }
+.timeline-view .article-card .card-top { flex-shrink:0;min-width:70px; }
+.timeline-view .article-card .card-content { flex:1;display:flex;flex-direction:column;gap:6px; }
+.timeline-view .article-card .summary { -webkit-line-clamp:2; }
+.timeline-view .article-card .card-meta { border-top:none;padding-top:0; }
+
+/* ═══════════════ PRICE TRACKER ═══════════════ */
+.price-section { padding-bottom:32px; }
+.price-table-wrapper { background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-card);
+  margin-bottom:20px;overflow-x:auto; }
+.price-table { width:100%;border-collapse:collapse;font-size:.85rem; }
+.price-table th { text-align:left;padding:12px 16px;font-weight:600;
+  color:var(--text-secondary);background:var(--bg-tertiary);
+  border-bottom:1px solid var(--border);white-space:nowrap; }
+.price-table th.sortable { cursor:pointer;user-select:none; }
+.price-table th.sortable:hover { color:var(--accent-blue); }
+.price-table .sort-arrow { font-size:.7rem;opacity:.5;margin-left:4px; }
+.price-table td { padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text-primary); }
+.price-table tr:last-child td { border-bottom:none; }
+.price-table tr:hover td { background:var(--bg-card-hover); }
+.price-table .product-name { font-weight:600;cursor:pointer; }
+.price-table .product-name:hover { color:var(--accent-blue); }
+.price-badge { display:inline-block;padding:3px 10px;border-radius:10px;font-size:.75rem;font-weight:600;white-space:nowrap; }
+.price-badge.up { background:rgba(239,68,68,.12);color:#ef4444; }
+.price-badge.down { background:rgba(34,197,94,.12);color:#22c55e; }
+.price-badge.stable { background:var(--bg-tertiary);color:var(--text-muted); }
+.price-table .price-source { font-size:.75rem;color:var(--text-muted); }
+.price-table .price-updated { font-size:.75rem;color:var(--text-muted); }
+
+/* Platform price badges */
+.platform-badges { display:flex;flex-wrap:wrap;gap:4px; }
+.platform-badge { display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:12px;
+  font-size:.75rem;font-weight:600;white-space:nowrap;border:1px solid var(--border);
+  background:var(--bg-tertiary);transition:all .15s; }
+.platform-badge:hover { transform:translateY(-1px);box-shadow:var(--shadow-card-hover); }
+.platform-badge .plat-price { color:var(--text-primary); }
+.platform-badge .plat-name { font-size:.65rem;color:var(--text-muted);font-weight:400; }
+.platform-badge.jd { border-color:rgba(230,0,0,.25);background:rgba(230,0,0,.06); }
+.platform-badge.taobao { border-color:rgba(255,102,0,.25);background:rgba(255,102,0,.06); }
+.platform-badge.pdd { border-color:rgba(231,60,60,.25);background:rgba(231,60,60,.06); }
+.platform-badge.tmall { border-color:rgba(200,0,0,.25);background:rgba(200,0,0,.06); }
+.platform-badge.pcpartpicker { border-color:rgba(79,143,255,.25);background:rgba(79,143,255,.06); }
+.platform-badge.best-price { border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.1);font-weight:700; }
+.platform-badge.best-price .plat-price { color:#22c55e; }
+
+.price-currency { font-size:.7rem;font-weight:400;opacity:.6; }
+.price-lowest { font-weight:700;color:#22c55e; }
+.price-usd-ref { font-size:.8rem;color:var(--text-muted); }
+
+.price-chart-panel { background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow-card); }
+.price-chart-panel .section-header { padding:0 0 12px; }
+#priceChartCanvas { width:100%;height:260px;display:block;margin-top:12px; }
+
+/* ═══════════════ SKELETON ═══════════════ */
+@keyframes shimmer { 0%{background-position:-200% 0}100%{background-position:200% 0} }
+.skeleton { background:linear-gradient(90deg,var(--bg-tertiary) 25%,var(--bg-card-hover) 50%,var(--bg-tertiary) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-sm); }
+.sk-card { height:200px;border-radius:var(--radius-lg);border:1px solid var(--border);padding:22px;display:flex;flex-direction:column;gap:10px; }
+
+/* ═══════════════ LOADING ═══════════════ */
+.loading-indicator { text-align:center;padding:32px;color:var(--text-muted);font-size:.85rem;grid-column:1/-1; }
+
+/* ═══════════════ EMPTY ═══════════════ */
+.empty-state { text-align:center;padding:60px 24px;grid-column:1/-1; }
+.empty-state .empty-icon { font-size:3rem;margin-bottom:12px;opacity:.3; }
+.empty-state h3 { font-size:1.1rem;color:var(--text-secondary);margin-bottom:6px; }
+.empty-state p { color:var(--text-muted);font-size:.85rem; }
+
+/* ═══════════════ TOAST ═══════════════ */
+.toast-container { position:fixed;bottom:20px;right:20px;z-index:1000;display:flex;flex-direction:column;gap:6px; }
+.toast { padding:10px 18px;border-radius:var(--radius-md);background:var(--bg-card);
+  border:1px solid var(--border);box-shadow:var(--shadow-card-hover);font-size:.82rem;color:var(--text-primary);
+  animation:slideIn .25s cubic-bezier(.34,1.56,.64,1);max-width:340px; }
+.toast.success { border-left:3px solid var(--accent-green); }
+.toast.error { border-left:3px solid #ef4444; } .toast.info { border-left:3px solid var(--accent-blue); }
+@keyframes slideIn { from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)} }
+
+/* ═══════════════ FOOTER ═══════════════ */
+.footer { border-top:1px solid var(--border);padding:20px 0;text-align:center;font-size:.78rem;color:var(--text-muted); }
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+@media (max-width:768px) {
+  .container { padding:0 14px; }
+  .header-inner { height:52px;gap:8px; }
+  .logo span { display:none; }
+  .search-box { max-width:160px; }
+  .stats-bar { gap:8px; }
+  .stat-card { padding:12px 14px;min-width:90px; }
+  .stat-value { font-size:1.3rem; }
+  .article-grid,.top-articles { grid-template-columns:1fr;gap:10px; }
+  .chart-panel { padding:14px; }
+  #trendChart { height:120px; }
+  .btn { font-size:.75rem;padding:0 10px;height:30px; }
+  .nav-tabs { margin:0 4px; }
+  .nav-tab { padding:0 10px;font-size:.75rem;height:30px; }
+  .price-table { font-size:.78rem; }
+  .price-table th,.price-table td { padding:8px 10px; }
+}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="container header-inner">
+    <a href="#" class="logo" onclick="location.reload()"><div class="logo-icon">⚡</div><span>AI 雷达</span></a>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-section="news">📰 AI 资讯</button>
+      <button class="nav-tab" data-section="prices">💰 硬件价格</button>
+    </nav>
+    <div class="search-box">
+      <span class="si">🔍</span>
+      <input type="text" id="searchInput" placeholder="按 / 搜索..." autocomplete="off">
+    </div>
+    <div class="header-actions" style="display:flex;gap:6px;align-items:center;">
+      <button class="btn btn-sm btn-primary" id="btnRefresh" title="手动刷新">↻ 刷新</button>
+      <button class="theme-toggle" id="themeToggle" aria-label="切换主题">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ═══════════════ NEWS SECTION ═══════════════ -->
+  <div id="articleFeed">
+
+  <!-- Stats Bar -->
+  <section class="stats-bar" id="statsBar">
+    <div class="stat-card"><div class="stat-value" id="stToday">--</div><div class="stat-label">今日新增</div></div>
+    <div class="stat-card"><div class="stat-value" id="stTotal">--</div><div class="stat-label">文章总数</div></div>
+    <div class="stat-card"><div class="stat-value" id="stSources">--</div><div class="stat-label">数据源</div></div>
+    <div class="stat-card"><div class="stat-value" id="stZh">--</div><div class="stat-label">中文内容</div></div>
+    <div class="stat-card"><div class="stat-value" id="stLast">--</div><div class="stat-label">最后更新</div></div>
+  </section>
+
+  <!-- 🔥 Hot Topic Clusters -->
+  <section class="cluster-section">
+    <div class="section-header"><h2>🔥 热点话题</h2><span style="font-size:.75rem;color:var(--text-muted)">多源印证，一眼看穿</span></div>
+    <div class="cluster-grid" id="clusterGrid"><div class="sk-card"><div class="skeleton" style="width:60px;height:16px"></div><div class="skeleton" style="width:90%;height:18px"></div><div class="skeleton" style="width:100%;height:14px"></div></div></div>
+  </section>
+
+  <!-- Trend Chart + Tag Cloud -->
+  <div class="chart-panel" style="display:flex;flex-wrap:wrap;gap:20px;">
+    <div style="flex:1;min-width:280px;">
+      <h3>📈 近 7 天趋势</h3>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div style="flex:1;min-width:260px;">
+      <h3>🏷 热门标签</h3>
+      <div class="tag-cloud" id="tagCloud"></div>
+    </div>
+  </div>
+
+  <!-- Top 10 -->
+  <div class="section-header"><h2>🏆 今日速递 Top 10</h2></div>
+  <div class="top-articles" id="topArticles"><div class="sk-card"><div class="skeleton" style="width:50px;height:18px"></div><div class="skeleton" style="width:90%;height:20px"></div><div class="skeleton" style="width:100%;height:14px"></div><div class="skeleton" style="width:70%;height:14px"></div></div></div>
+
+  <!-- Filter + View Toggle -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;">
+    <nav class="filter-bar" id="filterBar"><button class="filter-pill active" data-category="">全部</button></nav>
+    <div class="view-toggle" id="viewToggle">
+      <button class="active" data-view="card">▦ 卡片</button>
+      <button data-view="timeline">☰ 时间线</button>
+    </div>
+  </div>
+
+  <!-- Article Feed -->
+  <div class="article-grid" id="articleGrid"></div>
+  <div class="loading-indicator" id="loading" style="display:none;">⌛ 正在加载更多...</div>
+
+  </div><!-- /#articleFeed -->
+
+  <!-- ═══════════════ PRICE TRACKER SECTION ═══════════════ -->
+  <section class="price-section" id="priceSection" style="display:none;">
+
+    <!-- Price Stats -->
+    <section class="stats-bar" id="priceStatsBar">
+      <div class="stat-card"><div class="stat-value" id="pstTotal">--</div><div class="stat-label">追踪产品</div></div>
+      <div class="stat-card"><div class="stat-value" id="pstWithPrice">--</div><div class="stat-label">已有报价</div></div>
+      <div class="stat-card"><div class="stat-value" id="pstDrops" style="color:#22c55e">--</div><div class="stat-label">降价 ↓</div></div>
+      <div class="stat-card"><div class="stat-value" id="pstHikes" style="color:#ef4444">--</div><div class="stat-label">涨价 ↑</div></div>
+      <div class="stat-card"><div class="stat-value" id="pstUpdated">--</div><div class="stat-label">最后更新</div></div>
+    </section>
+
+    <!-- Filter -->
+    <div class="section-header">
+      <h2>💰 硬件价格追踪</h2>
+      <button class="btn btn-primary btn-sm" id="btnRefreshPrice" title="手动触发价格抓取（耗时约1-2分钟）">↻ 刷新价格</button>
+    </div>
+    <nav class="filter-bar" id="priceFilterBar">
+      <button class="filter-pill active" data-ptype="">全部</button>
+      <button class="filter-pill" data-ptype="gpu">🖥 GPU</button>
+      <button class="filter-pill" data-ptype="cpu">🔲 CPU</button>
+      <button class="filter-pill" data-ptype="memory">💾 内存</button>
+      <button class="filter-pill" data-ptype="storage">💿 存储</button>
+      <button class="filter-pill" data-ptype="motherboard">📋 主板</button>
+    </nav>
+
+    <!-- Price Table -->
+    <div class="price-table-wrapper">
+      <table class="price-table" id="priceTable">
+        <thead><tr>
+          <th data-sort="name" class="sortable">产品名称 <span class="sort-arrow">↕</span></th>
+          <th>平台报价</th>
+          <th data-sort="current_price" class="sortable">最低价 <span class="sort-arrow">↕</span></th>
+          <th>美区参考</th>
+          <th data-sort="price_change_pct" class="sortable">涨跌 <span class="sort-arrow">↕</span></th>
+          <th data-sort="last_updated" class="sortable">更新 <span class="sort-arrow">↕</span></th>
+        </tr></thead>
+        <tbody id="priceTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Price Chart Panel -->
+    <div class="price-chart-panel" id="priceChartPanel" style="display:none;">
+      <div class="section-header">
+        <h3 id="priceChartTitle">📈 价格趋势</h3>
+        <button class="btn btn-sm" onclick="closePriceChart()">✕ 关闭</button>
+      </div>
+      <canvas id="priceChartCanvas"></canvas>
+    </div>
+
+  </section>
+
+</main>
+
+<footer class="footer"><div class="container">AI News Hub · 40+ 数据源 · 每 2 小时自动刷新 · <span id="clockEl"></span></div></footer>
+
+<script>
+/* ═══════════════ APP STATE ═══════════════ */
+const API = '/api/v1';
+const S = {
+  articles:[], categories:[], tags:[], page:1, pageSize:24, totalPages:1,
+  category:'', tag:'', search:'', view:'card', loading:false, hasMore:true,
+  searchT:null,
+};
+
+/* ═══════════════ DOM ═══════════════ */
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const AG=$('#articleGrid'),FB=$('#filterBar'),TC=$('#tagCloud'),
+  SI=$('#searchInput'),BR=$('#btnRefresh'),TT=$('#themeToggle'),
+  TA=$('#topArticles'),TW=$('#tagCloud'),LD=$('#loading'),
+  CG=$('#clusterGrid');
+
+/* ═══════════════ TOAST ═══════════════ */
+function toast(m,t='info'){const e=document.createElement('div');e.className=`toast ${t}`;e.textContent=m;$('#toastContainer').appendChild(e);setTimeout(()=>{e.style.opacity='0';setTimeout(()=>e.remove(),300)},3000);}
+
+/* ═══════════════ THEME ═══════════════ */
+(function(){const s=localStorage.getItem('ai-theme');const d=s||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',d);TT.textContent=d==='dark'?'☀️':'🌙';})();
+TT.addEventListener('click',()=>{const c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);TT.textContent=n==='dark'?'☀️':'🌙';localStorage.setItem('ai-theme',n);});
+
+/* ═══════════════ PARTICLES ═══════════════ */
+(function(){const c=$('#particles'),ctx=c.getContext('2d');let ps=[],rzT=null,rafId=null,visible=true;function rz(){c.width=innerWidth;c.height=innerHeight;}rz();addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(rz,200);});const n=innerWidth<768?20:50;for(let i=0;i<n;i++)ps.push({x:Math.random()*c.width,y:Math.random()*c.height,s:Math.random()*2+1,sx:(Math.random()-.5)*.25,sy:(Math.random()-.5)*.25,o:Math.random()*.35+.08});document.addEventListener('visibilitychange',()=>{visible=!document.hidden;if(visible&&!rafId){rafId=requestAnimationFrame(A);}});(function A(){if(!visible){rafId=null;return;}ctx.clearRect(0,0,c.width,c.height);const dark=document.documentElement.getAttribute('data-theme')==='dark',cl=dark?'255,255,255':'100,100,180';ps.forEach((p,i)=>{p.x+=p.sx;p.y+=p.sy;if(p.x<0)p.x=c.width;if(p.x>c.width)p.x=0;if(p.y<0)p.y=c.height;if(p.y>c.height)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fillStyle=`rgba(${cl},${p.o})`;ctx.fill();for(let j=i+1;j<ps.length;j++){const dx=p.x-ps[j].x,dy=p.y-ps[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<100){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(ps[j].x,ps[j].y);ctx.strokeStyle=`rgba(${cl},${.03*(1-d/100)})`;ctx.lineWidth=.5;ctx.stroke();}}});rafId=requestAnimationFrame(A);})();rafId=requestAnimationFrame(A);})();
+
+/* ═══════════════ API ═══════════════ */
+async function api(p,to=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),to);try{const r=await fetch(p,{signal:c.signal});if(!r.ok)throw Error(`HTTP ${r.status}`);const j=await r.json();if(j.code!==0)throw Error(j.message);return j.data;}finally{clearTimeout(t);}}
+
+/* ═══════════════ RENDER ═══════════════ */
+const CAT_CLS={LLM:'cat-LLM',Agent:'cat-Agent',开源动态:'cat-开源动态',行业新闻:'cat-行业新闻',深度文章:'cat-深度文章',AI工具:'cat-AI工具',AI硬件:'cat-AI硬件'};
+
+function fmtDate(s){if(!s)return'';const d=new Date(s),n=new Date(),diff=n-d;if(diff<36e5)return `${Math.floor(diff/6e4)}分前`;if(diff<864e5)return `${Math.floor(diff/36e5)}时前`;if(diff<6048e5)return `${Math.floor(diff/864e5)}天前`;return d.toLocaleDateString('zh-CN',{month:'short',day:'numeric'});}
+
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+function renderArticleCard(a){
+  const tags=a.tags&&a.tags.length?a.tags.map(t=>`<span onclick="event.stopPropagation();filterByTag('${esc(t)}')">${esc(t)}</span>`).join(''):'';
+  return `<article class="article-card">
+    <div class="card-top">
+      <span class="cat-tag ${CAT_CLS[a.category]||'cat-行业新闻'}">${esc(a.category||'AI')}</span>
+      ${a.language==='zh'?'<span class="cat-tag" style="background:var(--accent-orange-dim);color:var(--accent-orange)">中</span>':''}
+    </div>
+    <h3><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a></h3>
+    <p class="summary">${esc(a.summary||'(暂无摘要)')}</p>
+    ${tags?`<div class="card-tags">${tags}</div>`:''}
+    <div class="card-meta">
+      <span class="source-name">${esc(a.source||'')}</span><span>${fmtDate(a.published_at)}</span>
+      <span><span class="relevance-dot ${a.relevance_score>=.7?'relevance-high':'relevance-mid'}"></span> ${Math.round((a.relevance_score||0)*100)}%</span>
+    </div></article>`;
+}
+
+function renderArticles(append=false){
+  const html=S.articles.map(renderArticleCard).join('');
+  if(!append){AG.innerHTML=html||'<div class="empty-state"><div class="empty-icon">📭</div><h3>暂无文章</h3><p>数据采集中，稍后便来~</p></div>';}
+  else if(html){AG.insertAdjacentHTML('beforeend',html);}
+  AG.classList.toggle('timeline-view',S.view==='timeline');
+}
+
+async function loadArticles(append=false){
+  if(S.loading)return;S.loading=true;if(append)LD.style.display='block';
+  try{
+    if(!append){S.page=1;S.hasMore=true;S.articles=[];}
+    let url=`${API}/articles?page=${S.page}&page_size=${S.pageSize}&sort=published_at&order=desc`;
+    if(S.category)url+=`&category=${encodeURIComponent(S.category)}`;
+    if(S.tag)url+=`&tag=${encodeURIComponent(S.tag)}`;
+    if(S.search)url+=`&search=${encodeURIComponent(S.search)}`;
+    const d=await api(url);
+    S.articles=d.items||[];S.totalPages=d.pagination.total_pages;
+    S.hasMore=S.page<S.totalPages;
+    renderArticles(append);
+    if(!append)window.scrollTo({top:600,behavior:'smooth'});
+  }catch(e){console.error(e);if(!append)AG.innerHTML='<div class="empty-state"><div class="empty-icon">⚠️</div><h3>加载失败</h3><p>请确认后端已启动</p></div>';}
+  finally{S.loading=false;LD.style.display='none';}
+}
+
+/* ═══════════════ INFINITE SCROLL ═══════════════ */
+let scrollObserving=false;
+function setupInfiniteScroll(){
+  const sentinel=document.createElement('div');sentinel.id='scrollSentinel';sentinel.style.height='1px';
+  AG.parentNode.insertBefore(sentinel,AG.nextSibling);
+  const io=new IntersectionObserver((entries)=>{
+    if(entries[0].isIntersecting&&!S.loading&&S.hasMore&&S.page<S.totalPages){
+      S.page++;loadArticles(true);
+    }
+  },{rootMargin:'400px'});
+  io.observe(sentinel);
+}
+
+/* ═══════════════ STATS ═══════════════ */
+async function loadStats(){
+  try{
+    const d=await api(`${API}/stats`);
+    $('#stToday').textContent=d.today_articles?.toLocaleString()||'0';
+    $('#stTotal').textContent=d.total_articles?.toLocaleString()||'0';
+    $('#stSources').textContent=d.active_sources||'--';
+    $('#stZh').textContent=(d.languages?.zh||0).toLocaleString();
+    if(d.last_scrape){const dt=new Date(d.last_scrape),now=new Date(),m=Math.floor((now-dt)/6e4);
+      $('#stLast').textContent=m<1?'刚刚':m<60?`${m}分前`:`${Math.floor(m/60)}时前`;}else $('#stLast').textContent='等待';
+    drawTrendChart(d.daily_trend||[]);
+  }catch(e){console.error(e);}
+}
+
+let _lastTrendJson='';
+function drawTrendChart(trend){
+  const j=JSON.stringify(trend);if(j===_lastTrendJson)return;_lastTrendJson=j;
+  const c=$('#trendChart'),ctx=c.getContext('2d'),W=c.width=c.offsetWidth,H=c.height=c.offsetHeight;
+  if(!trend.length)return;
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  const mx=Math.max(...trend.map(t=>t.count),1),pad=30;
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle=dark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=pad+(H-pad*2)*(i/3);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+
+  // Line
+  const pts=trend.map((t,i)=>({x:pad+(W-pad*2)*(i/(trend.length-1)),y:pad+(H-pad*2)*(1-t.count/mx)}));
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  const grad=ctx.createLinearGradient(0,pad,0,H-pad);
+  grad.addColorStop(0,'rgba(79,143,255,.7)');grad.addColorStop(1,'rgba(168,85,247,.3)');
+  ctx.strokeStyle=grad;ctx.lineWidth=2;ctx.lineJoin='round';
+  pts.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();
+
+  // Fill
+  ctx.lineTo(pts[pts.length-1].x,H-pad);ctx.lineTo(pts[0].x,H-pad);ctx.closePath();
+  const fg=ctx.createLinearGradient(0,pad,0,H-pad);
+  fg.addColorStop(0,'rgba(79,143,255,.15)');fg.addColorStop(1,'rgba(79,143,255,0)');
+  ctx.fillStyle=fg;ctx.fill();
+
+  // Dots + Labels
+  pts.forEach((p,i)=>{
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle='var(--accent-blue)';ctx.fill();
+    ctx.fillStyle=dark?'#999':'#666';ctx.font='10px Inter,sans-serif';ctx.textAlign='center';
+    ctx.fillText(trend[i].date,p.x,H-8);
+    if(i%2===0){ctx.fillText(trend[i].count,p.x,p.y-8);}
+  });
+}
+
+/* ═══════════════ TAGS ═══════════════ */
+async function loadTags(){
+  try{S.tags=await api(`${API}/tags?limit=25`);renderTags();}catch(e){}
+}
+function renderTags(){
+  TC.innerHTML=S.tags.map(t=>{
+    let sz='s';if(t.weight>.7)sz='xl';else if(t.weight>.4)sz='l';else if(t.weight>.2)sz='m';
+    const active=S.tag===t.name?' active':'';
+    return `<span class="tag-item tag-size-${sz}${active}" data-tag="${esc(t.name)}">${esc(t.name)}<span style="font-size:.6rem;margin-left:2px;opacity:.6">${t.count}</span></span>`;
+  }).join('');
+  TC.querySelectorAll('.tag-item').forEach(el=>el.addEventListener('click',()=>filterByTag(el.dataset.tag)));
+}
+function filterByTag(t){S.tag=S.tag===t?'':t;S.category='';S.page=1;
+  FB.querySelectorAll('.filter-pill').forEach(b=>b.classList.remove('active'));
+  FB.querySelector('[data-category=""]').classList.add('active');
+  renderTags();loadArticles();}
+
+/* ═══════════════ CATEGORIES ═══════════════ */
+async function loadCategories(){
+  try{S.categories=await api(`${API}/categories`);renderCategories();}catch(e){}
+}
+function renderCategories(){
+  FB.querySelectorAll('.filter-pill[data-category]').forEach(p=>p.remove());
+  S.categories.forEach(c=>{
+    const b=document.createElement('button');b.className='filter-pill';b.dataset.category=c.name;
+    b.innerHTML=`${c.name}<span class="count">${c.count}</span>`;
+    b.addEventListener('click',()=>{FB.querySelectorAll('.filter-pill').forEach(x=>x.classList.remove('active'));b.classList.add('active');S.category=c.name;S.tag='';S.page=1;renderTags();loadArticles();});
+    FB.appendChild(b);
+  });
+}
+
+/* ═══════════════ HOT CLUSTERS ═══════════════ */
+async function loadClusters(){
+  try{const d=await api(`${API}/clusters?hours=72&min_size=2&limit=8`);renderClusters(d);}catch(e){CG.innerHTML='';}
+}
+function renderClusters(clusters){
+  if(!clusters||!clusters.length){CG.innerHTML='<div class="cluster-empty" style="display:block">🔍 最近 72 小时暂未发现热点话题<br><small>多源同时报道同一事件时会自动聚合</small></div>';return;}
+  CG.innerHTML=clusters.map((c,i)=>{
+    const isHot=c.source_count>=2;
+    return `<div class="cluster-card" data-cluster="${i}" onclick="toggleCluster(this)">
+      <div class="cluster-badge">
+        <span class="cluster-fire">${i===0?'🔥':i===1?'📰':i===2?'💡':'📌'}</span>
+        <div class="cluster-stats">
+          <span class="cluster-stat${isHot?' multi':''}">${c.source_count} 个来源</span>
+          <span class="cluster-stat">${c.article_count} 篇报道</span>
+        </div>
+      </div>
+      <h4>${esc(c.title)}</h4>
+      <div class="cluster-sources">${c.sources.map(s=>`<span>${esc(s)}</span>`).join(' · ')}</div>
+      <div class="cluster-articles">
+        ${c.articles.map(a=>`<div class="cluster-article">
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(a.title)}</a>
+          <div class="ca-meta"><span>${esc(a.source||'')}</span> · <span>${fmtDate(a.published_at)}</span></div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleCluster(el){
+  el.classList.toggle('expanded');
+}
+async function loadTop(){
+  try{const d=await api(`${API}/top?limit=10`);
+    TA.innerHTML=d.map(a=>`<article class="article-card">
+      <div class="card-top"><span class="cat-tag ${CAT_CLS[a.category]||'cat-行业新闻'}">${esc(a.category||'AI')}</span></div>
+      <h3 style="font-size:.9rem;"><a href="${esc(a.url)}" target="_blank">${esc(a.title)}</a></h3>
+      <p class="summary" style="font-size:.8rem;">${esc(a.summary||'').substring(0,150)}</p>
+      <div class="card-meta"><span class="source-name">${esc(a.source||'')}</span><span>${fmtDate(a.published_at)}</span></div>
+    </article>`).join('');
+  }catch(e){TA.innerHTML='';}
+}
+
+/* ═══════════════ SEARCH ═══════════════ */
+SI.addEventListener('input',()=>{clearTimeout(S.searchT);S.searchT=setTimeout(()=>{S.search=SI.value.trim();S.page=1;S.category='';S.tag='';loadArticles();},350);});
+
+/* ═══════════════ REFRESH ═══════════════ */
+BR.addEventListener('click',async()=>{BR.disabled=true;BR.textContent='⏳ ...';toast('正在从 30+ 数据源抓取...','info');
+  try{const r=await fetch(`${API}/scrape/trigger`,{method:'POST'});const j=await r.json();
+    toast(`抓取完成！新增 ${j.data.total_new} 篇`,'success');
+    await Promise.all([loadStats(),loadCategories(),loadTags(),loadTop(),loadClusters(),loadArticles()]);
+  }catch(e){toast('抓取失败','error');}finally{BR.disabled=false;BR.textContent='↻ 刷新';}});
+
+/* ═══════════════ VIEW TOGGLE ═══════════════ */
+$('#viewToggle').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;
+  $$('#viewToggle button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');
+  S.view=e.target.dataset.view;AG.classList.toggle('timeline-view',S.view==='timeline');});
+
+/* ═══════════════ CLOCK ═══════════════ */
+setInterval(()=>{$('#clockEl').textContent=new Date().toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
+
+/* ═══════════════ KEYBOARD ═══════════════ */
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==SI){e.preventDefault();SI.focus();}});
+
+/* ═══════════════ PRICE TRACKER ═══════════════ */
+const PS={products:[],page:1,pageSize:50,productType:'',sort:'name',order:'asc'};
+
+/* Nav Tabs */
+document.querySelector('.nav-tabs')?.addEventListener('click',e=>{
+  const tab=e.target.closest('.nav-tab');if(!tab)return;
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  const sec=tab.dataset.section;
+  document.getElementById('articleFeed').style.display=sec==='news'?'':'none';
+  document.getElementById('priceSection').style.display=sec==='prices'?'':'none';
+  if(sec==='prices'&&!PS.products.length){loadPriceStats();loadPriceProducts();}
+});
+
+/* Price API */
+async function loadPriceStats(){
+  try{const d=await api(`${API}/prices/stats`);
+    $('#pstTotal').textContent=d.total_products||'--';
+    $('#pstWithPrice').textContent=d.with_price||'0';
+    $('#pstDrops').textContent=d.price_drops_24h||'0';
+    $('#pstHikes').textContent=d.price_hikes_24h||'0';
+    const lst=d.last_update?new Date(d.last_update):null;
+    $('#pstUpdated').textContent=lst?fmtDate(lst.toISOString()):'等待中';
+  }catch(e){console.error('Price stats:',e);}
+}
+
+async function loadPriceProducts(){
+  try{
+    let url=`${API}/prices/products?page=${PS.page}&page_size=${PS.pageSize}&sort=${PS.sort}&order=${PS.order}`;
+    if(PS.productType)url+=`&product_type=${PS.productType}`;
+    const d=await api(url);PS.products=d.items||[];renderPriceTable();
+  }catch(e){console.error('Price products:',e);}
+}
+
+function renderPriceTable(){
+  const tbody=document.getElementById('priceTableBody');
+  if(!PS.products.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">暂无价格数据 — 点击 <b>刷新</b> 触发首次抓取</td></tr>';return;}
+
+  // Platform display names & colors
+  const PLAT_NAMES = {京东:'jd',淘宝:'taobao',天猫:'tmall',拼多多:'pdd',苏宁:'suning',亚马逊:'amazon',其他:''};
+  function platClass(name){
+    for(const[k,v]of Object.entries(PLAT_NAMES)){if(name.includes(k))return v;}
+    if(name.toLowerCase().includes('pcpartpicker'))return 'pcpartpicker';
+    return '';
+  }
+  function platLabel(name){
+    for(const[k,v]of Object.entries(PLAT_NAMES)){if(name.includes(k))return k;}
+    if(name.toLowerCase().includes('pcpartpicker'))return 'PCPP';
+    return name.length>6?name.substring(0,6):name;
+  }
+
+  tbody.innerHTML=PS.products.map(p=>{
+    const ms=p.multi_source||{};
+    // Separate CNY and USD listings
+    const cnyListings=Object.entries(ms).filter(([k,v])=>v.currency==='CNY');
+    const usdListings=Object.entries(ms).filter(([k,v])=>v.currency==='USD');
+
+    // Build platform badges for CNY
+    const badgesHtml=cnyListings.length?cnyListings.map(([platform,data])=>{
+      const cls=platClass(platform);
+      const label=platLabel(platform);
+      const isLowest=p.price_cny&&data.price===p.price_cny;
+      return `<span class="platform-badge ${cls}${isLowest?' best-price':''}" title="${esc(platform)}">
+        <span class="plat-price">¥${(data.price||0).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:0})}</span>
+        <span class="plat-name">${esc(label)}</span>
+      </span>`;
+    }).join(''):'<span class="price-usd-ref">暂无</span>';
+
+    // USD reference price from PCPartPicker or multi_source
+    const usdPrice=p.price_usd||(usdListings.length?usdListings[0][1].price:null);
+    const usdStr=usdPrice!=null?`$${usdPrice.toFixed(2)}`:'--';
+
+    // Lowest price display
+    const lowestParts=[];
+    if(p.price_cny!=null)lowestParts.push(`¥${p.price_cny.toLocaleString('zh-CN',{maximumFractionDigits:0})}`);
+    if(p.price_usd!=null&&p.price_cny==null)lowestParts.push(`$${p.price_usd.toFixed(2)}`);
+    const lowestStr=lowestParts.length?lowestParts.join(' / '):'--';
+
+    // Trend badge
+    const trend=p.price_trend||'stable';
+    const cls=trend==='up'?'up':trend==='down'?'down':'stable';
+    const arr=trend==='up'?'↑':trend==='down'?'↓':'→';
+    const chg=p.price_change_pct!=null?`${p.price_change_pct>0?'+':''}${p.price_change_pct.toFixed(1)}%`:'--';
+
+    return `<tr>
+      <td><span class="product-name" onclick="showPriceChart(${p.id},'${esc(p.name)}')">${esc(p.name)}</span><br><span style="font-size:.72rem;color:var(--text-muted)">${esc(p.spec_summary||'')}</span></td>
+      <td><div class="platform-badges">${badgesHtml}</div></td>
+      <td><span class="${lowestStr!=='--'?'price-lowest':''}">${lowestStr}</span></td>
+      <td><span class="price-usd-ref">${usdStr}</span></td>
+      <td><span class="price-badge ${cls}">${arr} ${chg}</span></td>
+      <td><span class="price-updated">${p.last_updated?fmtDate(p.last_updated):'--'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* Price Chart */
+async function showPriceChart(pid,pname){
+  document.getElementById('priceChartTitle').textContent=`📈 ${pname} 价格趋势 (近90天)`;
+  const panel=document.getElementById('priceChartPanel');panel.style.display='block';
+  try{const d=await api(`${API}/prices/products/${pid}/history?days=90`);drawPriceHistory(d.history||[]);}
+  catch(e){console.error('Price history:',e);}
+}
+function closePriceChart(){document.getElementById('priceChartPanel').style.display='none';}
+
+function drawPriceHistory(history){
+  const c=document.getElementById('priceChartCanvas'),ctx=c.getContext('2d');
+  const W=c.width=c.offsetWidth,H=c.height=c.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+  if(!history.length){ctx.fillStyle='#888';ctx.font='14px Inter,sans-serif';ctx.textAlign='center';ctx.fillText('暂无历史数据',W/2,H/2);return;}
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+
+  // Group by source_site
+  const sources={};
+  history.forEach(h=>{const s=h.source_site||'other';if(!sources[s])sources[s]=[];sources[s].push(h);});
+  const sourceKeys=Object.keys(sources);
+  const SOURCE_COLORS=['#4f8fff','#22c55e','#f59e0b','#ef4444','#a855f7','#ec4899','#06b6d4','#f97316'];
+
+  // Find global min/max
+  const allPrices=history.map(h=>h.price),min=Math.min(...allPrices),max=Math.max(...allPrices);
+  const range=max-min||1,pad=40;
+
+  // Currency detection
+  const currencies=[...new Set(history.map(h=>h.currency||'USD'))];
+  const currencyLabel=currencies.length>1?currencies.join('/'):currencies[0];
+  const symbol=currencies.length===1&&currencies[0]==='CNY'?'¥':'$';
+
+  // Grid
+  ctx.strokeStyle=dark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad+(H-pad*2)*(i/4);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+    ctx.fillStyle=dark?'#999':'#666';ctx.font='10px Inter,sans-serif';ctx.textAlign='right';
+    const val=max-range*(i/4);
+    ctx.fillText(`${symbol}${val.toFixed(0)}`,pad-6,y+4);}
+
+  // Draw each source as separate line
+  sourceKeys.forEach((source,si)=>{
+    const color=SOURCE_COLORS[si%SOURCE_COLORS.length];
+    const data=sources[source].sort((a,b)=>new Date(a.recorded_at)-new Date(b.recorded_at));
+    if(data.length<1)return;
+
+    const pts=data.map((h,i)=>({x:pad+(W-pad*2)*(i/Math.max(data.length-1,1)),y:pad+(H-pad*2)*(1-(h.price-min)/range)}));
+
+    // Line
+    ctx.beginPath();
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.globalAlpha=.85;
+    pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+    ctx.stroke();
+
+    // Dots
+    const step=Math.max(1,Math.floor(data.length/8));
+    pts.forEach((p,i)=>{
+      if(i%step!==0&&i!==0&&i!==data.length-1)return;
+      ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle=color;ctx.globalAlpha=1;ctx.fill();
+    });
+
+    // Legend
+    ctx.globalAlpha=1;
+    ctx.fillStyle=color;ctx.font='bold 11px Inter,sans-serif';ctx.textAlign='left';
+    const label=source.length>15?source.substring(0,14)+'…':source;
+    ctx.fillText(label,pad+si*120,H-8);
+    ctx.beginPath();ctx.fillStyle=color;ctx.arc(pad-4+si*120,H-12,3,0,Math.PI*2);ctx.fill();
+    // Redraw dot for next legend item
+  });
+  ctx.globalAlpha=1;
+}
+
+/* Price Filter */
+document.getElementById('priceFilterBar')?.addEventListener('click',e=>{
+  const pill=e.target.closest('.filter-pill');if(!pill)return;
+  document.querySelectorAll('#priceFilterBar .filter-pill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');PS.productType=pill.dataset.ptype||'';PS.page=1;loadPriceProducts();
+});
+
+/* Price Table Sort */
+document.getElementById('priceTable')?.addEventListener('click',e=>{
+  const th=e.target.closest('th.sortable');if(!th)return;
+  const field=th.dataset.sort;PS.sort=field;PS.order=PS.order==='asc'?'desc':'asc';
+  document.querySelectorAll('#priceTable .sort-arrow').forEach(a=>a.textContent='↕');
+  th.querySelector('.sort-arrow').textContent=PS.order==='asc'?'↑':'↓';
+  loadPriceProducts();
+});
+
+/* Price Refresh Button */
+document.getElementById('btnRefreshPrice')?.addEventListener('click',async()=>{
+  const btn=document.getElementById('btnRefreshPrice');
+  btn.disabled=true;btn.textContent='⏳ 抓取中...';toast('正在从 PCPartPicker + 什么值得买 抓取价格...','info');
+  try{
+    const r=await fetch(`${API}/prices/scrape`,{method:'POST'});const j=await r.json();
+    toast(`价格抓取完成！检查 ${j.data.checked} 个产品，更新 ${j.data.updated} 条`,'success');
+    await Promise.all([loadPriceStats(),loadPriceProducts()]);
+  }catch(e){toast('价格抓取失败','error');}
+  finally{btn.disabled=false;btn.textContent='↻ 刷新价格';}
+});
+
+/* ═══════════════ INIT ═══════════════ */
+(async function init(){
+  await Promise.all([loadStats(),loadCategories(),loadTags(),loadTop(),loadClusters(),loadArticles()]);
+  setupInfiniteScroll();
+  setInterval(loadStats,120000);
+})();
+</script>
+</body>
+</html>

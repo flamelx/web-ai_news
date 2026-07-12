@@ -1,0 +1,11 @@
+.server.pid
+*.db-shm
+*.db-wal
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
