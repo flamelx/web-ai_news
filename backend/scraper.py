@@ -84,6 +84,35 @@ AI_CORE_PATTERN = re.compile(
     r'\bdeep learning\b|\bneural\b|\btransformer\b', re.IGNORECASE
 )
 
+# 专业硬件媒体的内容准入规则。比 AI 关键词宽，但排除外设、促销、VPN 等泛科技内容。
+HARDWARE_NEWS_PATTERN = re.compile(
+    r'\bGPU\b|\bCPU\b|\bNPU\b|\bTPU\b|\bAPU\b|\bSoC\b|'
+    r'\bRTX\s?\d*\b|\bGTX\s?\d*\b|\bRadeon\b|\bGeForce\b|\bArc\b|'
+    r'\bNVIDIA\b|\bAMD\b|\bIntel\b|\bCUDA\b|\bDLSS\b|\bFSR\b|'
+    r'\bVRAM\b|\bGDDR\w*\b|\bHBM\w*\b|\bDRAM\b|\bDDR[345]\b|'
+    r'processor|semiconductor|silicon|chip(?:set)?s?|graphics card|'
+    r'Blackwell|Hopper|Zen\s?\d*|Ryzen|EPYC|Xeon|Core Ultra|'
+    r'显卡|显存|芯片|处理器|算力|光追|独显|核显|内存|半导体',
+    re.IGNORECASE,
+)
+
+MAJOR_SOCIAL_NEWS_PATTERN = re.compile(
+    r'earthquake|flood|wildfire|hurricane|typhoon|tornado|landslide|'
+    r'explosion|crash|collision|disaster|emergency|evacuat|casualt|killed|deaths?|missing|'
+    r'outbreak|epidemic|pandemic|public health|hospital|school|education|housing|'
+    r'court|trial|verdict|sentence|arrest|police|crime|shooting|attack|investigation|'
+    r'human rights|protest|strike|migration|refugee|'
+    r'地震|洪水|洪灾|山火|台风|龙卷风|滑坡|泥石流|'
+    r'爆炸|坠毁|相撞|事故|灾害|应急|撤离|伤亡|遇难|死亡|失踪|救援|'
+    r'疫情|传染病|公共卫生|医院|校园|教育|住房|养老|就业|'
+    r'法院|开庭|宣判|判决|逮捕|警方|犯罪|枪击|袭击|调查|'
+    r'人权|抗议|罢工|移民|难民|通报|重大|多人|全国',
+    re.IGNORECASE,
+)
+
+# 这些来源本身已经按垂直频道筛选，不再要求标题额外命中 AI 关键词。
+TRUSTED_CHANNEL_CATEGORIES = {"财经政经", "游戏资讯", "社会要闻"}
+
 ENTITY_PATTERNS = {
     "GPT": re.compile(r'\bGPT-?[45o]?\b|ChatGPT|GPT\s?4o', re.IGNORECASE),
     "Claude": re.compile(r'\bClaude\b|Anthropic', re.IGNORECASE),
@@ -102,6 +131,16 @@ ENTITY_PATTERNS = {
     "融资": re.compile(r'funding|startup|acquisition|IPO|融资|收购|上市|估值', re.IGNORECASE),
     "Hardware": re.compile(r'\bGPU\b|\bNPU\b|\bTPU\b|NVIDIA|AMD|Intel|Radeon|GeForce|RTX|'
                            r'Blackwell|Hopper|CUDA|显卡|芯片|算力|显存|处理器', re.IGNORECASE),
+    "宏观经济": re.compile(r'econom(?:y|ic)|inflation|interest rates?|GDP|宏观|经济|通胀|利率', re.IGNORECASE),
+    "市场": re.compile(r'market|stocks?|shares?|bond|currency|市场|股市|证券|债券|汇率', re.IGNORECASE),
+    "政策": re.compile(r'policy|politics|government|election|regulation|政策|时政|政府|选举|监管', re.IGNORECASE),
+    "PlayStation": re.compile(r'\bPlayStation\b|\bPS[45]\b|\bPSN\b', re.IGNORECASE),
+    "Xbox": re.compile(r'\bXbox\b', re.IGNORECASE),
+    "Nintendo": re.compile(r'\bNintendo\b|\bSwitch\b|任天堂', re.IGNORECASE),
+    "Steam": re.compile(r'\bSteam\b|Valve', re.IGNORECASE),
+    "公共安全": re.compile(r'disaster|emergency|police|crime|事故|灾害|应急|警方|公共安全', re.IGNORECASE),
+    "民生": re.compile(r'education|housing|employment|healthcare|教育|住房|就业|医疗|养老', re.IGNORECASE),
+    "司法": re.compile(r'court|trial|verdict|sentence|法院|开庭|宣判|判决', re.IGNORECASE),
 }
 
 KEYWORDS_WEIGHT = {
@@ -142,6 +181,11 @@ KEYWORDS_WEIGHT = {
     "h100": (0.25, "AI硬件"), "b200": (0.25, "AI硬件"), "a100": (0.2, "AI硬件"),
     "radeon": (0.25, "AI硬件"), "ryzen": (0.2, "AI硬件"),
     "geforce": (0.2, "AI硬件"), "数据中心": (0.15, "行业新闻"),
+    "dlss": (0.25, "AI硬件"), "fsr": (0.25, "AI硬件"),
+    "vram": (0.25, "AI硬件"), "gddr": (0.25, "AI硬件"),
+    "graphics": (0.15, "AI硬件"), "graphics card": (0.3, "AI硬件"),
+    "显卡驱动": (0.25, "AI硬件"), "光追": (0.2, "AI硬件"),
+    "独显": (0.25, "AI硬件"), "核显": (0.2, "AI硬件"),
 }
 
 
@@ -328,7 +372,10 @@ async def fetch_rss(client: httpx.AsyncClient, source: Source) -> tuple[list[dic
         if resp.status_code == 200:
             feed = feedparser.parse(resp.text)
             for e in feed.entries[:80]:
-                link = getattr(e, 'link', '').strip()
+                # 部分有效 Feed（如 Hugging Face Blog）仅通过 permalink GUID 提供文章地址。
+                link = (getattr(e, 'link', '') or getattr(e, 'id', '') or getattr(e, 'guid', '')).strip()
+                if not link.startswith(('http://', 'https://')):
+                    link = ''
                 entries.append({
                     "title": getattr(e, 'title', '').strip(),
                     "url": link,
@@ -336,10 +383,15 @@ async def fetch_rss(client: httpx.AsyncClient, source: Source) -> tuple[list[dic
                     "published_at": parse_date(e),
                     "author": getattr(e, 'author', '') or '',
                 })
+            # 很多失效 RSS 地址会返回状态 200 的 HTML/验证页，不能记为成功。
+            if not entries:
+                content_type = resp.headers.get("content-type", "")
+                detail = getattr(feed, "bozo_exception", None)
+                return [], "error", f"Empty/invalid feed ({content_type}): {str(detail)[:200]}"
             return entries, "success", None
         return [], "error", f"HTTP {resp.status_code}"
     except Exception as e:
-        return [], "error", str(e)[:500]
+        return [], "error", f"{type(e).__name__}: {e}"[:500]
 
 
 async def fetch_arxiv(client: httpx.AsyncClient, source: Source) -> tuple[list[dict], str, Optional[str]]:
@@ -698,6 +750,41 @@ async def fetch_generic_html(client: httpx.AsyncClient, source: Source) -> tuple
         return [], "error", str(e)[:500]
 
 
+async def fetch_anthropic_news(client: httpx.AsyncClient, source: Source) -> tuple[list[dict], str, Optional[str]]:
+    """解析 Anthropic Newsroom；官方当前未提供 RSS。"""
+    try:
+        resp = await client.get(source.url, follow_redirects=True, timeout=30.0)
+        if resp.status_code != 200:
+            return [], "error", f"HTTP {resp.status_code}"
+        soup, entries, seen = BeautifulSoup(resp.text, "html.parser"), [], set()
+        for anchor in soup.select('a[href^="/news/"]'):
+            href = anchor.get("href", "")
+            if not href or href in seen:
+                continue
+            heading = anchor.select_one("h1,h2,h3,h4,h5,h6")
+            title = heading.get_text(" ", strip=True) if heading else ""
+            if len(title) < 8:
+                continue
+            seen.add(href)
+            summary_el, time_el = anchor.select_one("p"), anchor.select_one("time")
+            published = None
+            if time_el:
+                try:
+                    published = datetime.strptime(time_el.get_text(" ", strip=True), "%b %d, %Y").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    pass
+            entries.append({
+                "title": title[:500], "url": urljoin(source.url, href),
+                "summary": summary_el.get_text(" ", strip=True)[:350] if summary_el else f"Anthropic News: {title}",
+                "published_at": published, "author": "Anthropic",
+            })
+        if not entries:
+            return [], "error", "No newsroom articles found"
+        return entries[:80], "success", None
+    except Exception as e:
+        return [], "error", f"{type(e).__name__}: {e}"[:500]
+
+
 async def fetch_producthunt(client: httpx.AsyncClient, source: Source) -> tuple[list[dict], str, Optional[str]]:
     """ProductHunt AI 产品 — 多种抓取策略"""
     entries = []
@@ -874,6 +961,7 @@ FETCH_DISPATCH = {
     "huggingface_daily": fetch_huggingface_daily,
     "reddit_rss": fetch_reddit_rss,
     "generic_html": fetch_generic_html,
+    "anthropic_news": fetch_anthropic_news,
 }
 
 
@@ -964,11 +1052,36 @@ async def scrape_source(source: Source, client: httpx.AsyncClient, retries: int 
                             continue
 
                         relevance, inferred_cat = compute_relevance(entry["title"], entry.get("summary", ""))
-                        if relevance < 0.08:
+                        # 专业硬件媒体本身就是高质量过滤器。允许其显卡/芯片新闻入库，
+                        # 避免只因标题未显式出现 AI/GPU/RTX 而整篇丢弃。
+                        is_hardware_source = source.category == "AI硬件"
+                        is_social_source = source.category == "社会要闻"
+                        hardware_match = bool(HARDWARE_NEWS_PATTERN.search(
+                            f'{entry["title"]} {entry.get("summary", "")}'
+                        ))
+                        social_match = bool(MAJOR_SOCIAL_NEWS_PATTERN.search(
+                            f'{entry["title"]} {entry.get("summary", "")}'
+                        ))
+                        is_trusted_channel = source.category in TRUSTED_CHANNEL_CATEGORIES
+                        if relevance < 0.08 and not (
+                            (is_hardware_source and hardware_match)
+                            or (is_trusted_channel and (not is_social_source or social_match))
+                        ):
                             continue
 
+                        if is_hardware_source:
+                            relevance = max(relevance, 0.1)
+                        elif is_trusted_channel:
+                            # 垂直来源的基础分代表来源匹配度，仍保留关键词带来的额外权重。
+                            relevance = max(relevance, 0.4 if is_social_source else 0.35)
+
                         tags = extract_tags(entry["title"], entry.get("summary", ""))
-                        category = inferred_cat or source.category or "行业新闻"
+                        if is_hardware_source:
+                            category = "AI硬件"
+                        elif is_trusted_channel:
+                            category = source.category
+                        else:
+                            category = inferred_cat or source.category or "行业新闻"
 
                         article = Article(
                             title=entry["title"][:1000],
@@ -988,11 +1101,12 @@ async def scrape_source(source: Source, client: httpx.AsyncClient, retries: int 
 
                         # 批量 flush，只在冲突时 savepoint 回滚单条
                         try:
-                            session.add(article)
-                            session.flush()
+                            # 单条冲突只回滚当前 savepoint，不能抹掉本批此前已 flush 的文章。
+                            with session.begin_nested():
+                                session.add(article)
+                                session.flush()
                             stats["new"] += 1
                         except Exception:
-                            session.rollback()
                             continue
                     except Exception:
                         continue
@@ -1078,6 +1192,9 @@ async def scrape_all_sources(force: bool = False) -> list[dict]:
     async with httpx.AsyncClient(
         timeout=30.0,
         follow_redirects=True,
+        # 服务端 RSS 均可直连；忽略宿主机临时 SOCKS_PROXY，避免未安装
+        # httpx[socks] 时客户端初始化失败、整个定时任务无声停止。
+        trust_env=False,
         headers={
             "User-Agent": random_ua(),
             "Accept": "application/rss+xml, application/xml, text/xml, application/json, text/html, */*",

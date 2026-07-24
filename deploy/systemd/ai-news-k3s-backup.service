@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up AI News Hub PostgreSQL from k3s
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/projects/ai-news-hub
+Environment=KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+ExecStart=/home/ubuntu/projects/ai-news-hub/scripts/backup_k3s_postgres.sh

@@ -1,11 +1,14 @@
 .server.pid
+server.log
 *.db-shm
 *.db-wal
 __pycache__/
 *.py[cod]
 .venv/
 node_modules/
+.nintendo-data/
 dist/
+.kube/
 .env
 .env.*
 !.env.example

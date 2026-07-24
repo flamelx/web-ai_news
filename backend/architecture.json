@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "revision": "2026-07-k3s-redis",
+  "environment": "production",
+  "platform": {
+    "orchestrator": "k3s v1.36",
+    "runtime": "containerd",
+    "deployment_model": "single-node",
+    "backup_policy": "Daily pg_dump · 14 days"
+  },
+  "nodes": [
+    {
+      "id": "internet",
+      "label": "kakaa.art",
+      "eyebrow": "PUBLIC INTERNET",
+      "description": "Chrome / Mobile · HTTPS 443",
+      "kind": "External",
+      "layer": "public",
+      "tone": "cyan"
+    },
+    {
+      "id": "nginx",
+      "label": "宿主机 Nginx",
+      "eyebrow": "EDGE GATEWAY",
+      "description": "TLS 终止 · 路由分流 · 安全响应头",
+      "kind": "External",
+      "layer": "edge",
+      "tone": "cyan"
+    },
+    {
+      "id": "api",
+      "label": "API Service",
+      "eyebrow": "NODEPORT :30080",
+      "description": "无状态 API · RollingUpdate",
+      "kind": "Deployment",
+      "workload": "api",
+      "layer": "compute",
+      "tone": "blue"
+    },
+    {
+      "id": "worker",
+      "label": "Worker",
+      "eyebrow": "SCHEDULER",
+      "description": "新闻与价格定时采集",
+      "kind": "Deployment",
+      "workload": "worker",
+      "layer": "compute",
+      "tone": "purple"
+    },
+    {
+      "id": "nintendo",
+      "label": "Nintendo",
+      "eyebrow": "NODEPORT :30081",
+      "description": "账号连接与状态服务",
+      "kind": "Deployment",
+      "workload": "nintendo",
+      "layer": "compute",
+      "tone": "amber"
+    },
+    {
+      "id": "redis",
+      "label": "Redis 7.4",
+      "eyebrow": "CLUSTERIP :6379",
+      "description": "共享缓存 · 限流 · 短租约锁",
+      "kind": "Deployment",
+      "workload": "redis",
+      "layer": "data",
+      "tone": "cyan"
+    },
+    {
+      "id": "postgres",
+      "label": "PostgreSQL 18.4",
+      "eyebrow": "CLUSTERIP :5432",
+      "description": "共享业务数据 · Alembic",
+      "kind": "StatefulSet",
+      "workload": "postgres",
+      "layer": "data",
+      "tone": "green"
+    },
+    {
+      "id": "pgdata",
+      "label": "数据库存储",
+      "eyebrow": "LOCAL-PATH PVC",
+      "description": "10 GiB · ReadWriteOnce",
+      "kind": "PersistentVolumeClaim",
+      "claim": "data-postgres-0",
+      "layer": "storage",
+      "tone": "green"
+    },
+    {
+      "id": "nintendo_state",
+      "label": "Nintendo 状态",
+      "eyebrow": "LOCAL-PATH PVC",
+      "description": "5 GiB · 令牌与本地状态",
+      "kind": "PersistentVolumeClaim",
+      "claim": "api-state",
+      "layer": "storage",
+      "tone": "amber"
+    }
+  ],
+  "connections": [
+    {"from": "internet", "to": "nginx", "label": "HTTPS 443", "tone": "cyan"},
+    {"from": "nginx", "to": "api", "label": "NodePort 30080", "tone": "blue"},
+    {"from": "nginx", "to": "nintendo", "label": "/api/v1/nintendo", "tone": "amber"},
+    {"from": "api", "to": "postgres", "label": "SQL", "tone": "green"},
+    {"from": "api", "to": "redis", "label": "缓存与限流", "tone": "cyan"},
+    {"from": "worker", "to": "redis", "label": "缓存失效", "tone": "cyan"},
+    {"from": "worker", "to": "postgres", "label": "采集写入", "tone": "purple"},
+    {"from": "nintendo", "to": "postgres", "label": "共享数据", "tone": "amber"},
+    {"from": "postgres", "to": "pgdata", "label": "持久化", "tone": "green"},
+    {"from": "nintendo", "to": "nintendo_state", "label": "本地状态", "tone": "amber"}
+  ],
+  "capabilities": [
+    "API 双副本与健康探针",
+    "应用版本零宕机滚动发布",
+    "Alembic 数据库版本管理",
+    "PostgreSQL 每日逻辑备份",
+    "Redis 共享缓存与跨副本限流"
+  ],
+  "boundaries": [
+    "宿主机和 k3s 仍是单节点",
+    "PostgreSQL、Worker、Nintendo 均为单实例",
+    "Redis 是可丢失缓存，故障时应用降级直查",
+    "PVC 位于当前服务器本地磁盘",
+    "整机故障不在零宕机保障范围"
+  ]
+}

@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-news-prod
+resources:
+  - namespace.yaml
+  - ../../base
+  - network-policy.yaml
+  - postgres.yaml
+  - worker.yaml
+  - nintendo.yaml
+  - api-pdb.yaml
+  - architecture-rbac.yaml
+images:
+  - name: ai-news-api
+    newName: ai-news-api
+    newTag: k3s-ha
+patches:
+  - path: deployment-patch.yaml
+  - path: pvc-patch.yaml
+  - path: service-patch.yaml

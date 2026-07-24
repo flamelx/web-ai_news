@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  DATABASE_URL: sqlite:////app/state/ai_news.db
+  DEV_MODE: "false"
+  FRONTEND_DIR: /app/frontend
+  NINTENDO_DATA_DIR: /app/state/nintendo
+  PORT: "8000"
+  SCRAPE_INTERVAL_HOURS: "2"
+  ANALYTICS_RETENTION_DAYS: "180"
+  REDIS_URL: redis://redis:6379/0
+  REDIS_KEY_PREFIX: ai-news:v1

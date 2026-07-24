@@ -1,0 +1,16 @@
+[Unit]
+Description=AI News Hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ubuntu/projects/ai-news-hub/backend
+ExecStart=/usr/bin/python3 /home/ubuntu/projects/ai-news-hub/backend/main.py
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/home/ubuntu/projects/ai-news-hub/.env
+
+[Install]
+WantedBy=default.target

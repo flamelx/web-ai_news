@@ -8,18 +8,24 @@ from sqlalchemy.orm import DeclarativeBase, relationship, sessionmaker
 import os
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///../data/ai_news.db")
-if DATABASE_URL.startswith("sqlite:///") and not DATABASE_URL.startswith("sqlite:////"):
+db_path = None
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
+if DATABASE_URL.startswith("sqlite:///"):
     db_path = DATABASE_URL.replace("sqlite:///", "")
     if not os.path.isabs(db_path):
         db_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), db_path)
     DATABASE_URL = f"sqlite:///{db_path}"
 
-engine = create_engine(
-    DATABASE_URL, echo=False,
-    connect_args={"check_same_thread": False},
-    pool_size=10, max_overflow=20, pool_pre_ping=True,
-    pool_recycle=1800,
-)
+engine_options = {
+    "echo": False,
+    "pool_size": 10,
+    "max_overflow": 20,
+    "pool_pre_ping": True,
+    "pool_recycle": 1800,
+}
+if IS_SQLITE:
+    engine_options["connect_args"] = {"check_same_thread": False}
+engine = create_engine(DATABASE_URL, **engine_options)
 
 # ─── SQLite 性能优化 pragmas ─────────────────────────
 # 在 engine 创建后立即执行（每个新连接也会触发）
@@ -94,7 +100,8 @@ class Article(Base):
     source_id = Column(Integer, ForeignKey("sources.id"), nullable=False)
     category = Column(String(50), nullable=True, comment="分类")
     tags = Column(String(500), nullable=True, comment="逗号分隔的标签")
-    author = Column(String(100), nullable=True)
+    # Existing feeds may list many co-authors; SQLite never enforced the old 100-char limit.
+    author = Column(String(200), nullable=True)
     published_at = Column(DateTime, nullable=True, comment="发布时间")
     fetched_at = Column(DateTime, default=datetime.utcnow, comment="抓取时间")
     relevance_score = Column(Float, default=0.5, comment="相关度评分")
@@ -192,8 +199,32 @@ class PriceRecord(Base):
     )
 
 
+class AnalyticsEvent(Base):
+    """匿名网站访问事件；不保存原始 IP 或客户端标识。"""
+    __tablename__ = "analytics_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    event_type = Column(String(30), nullable=False, comment="page_view/article_click")
+    path = Column(String(160), nullable=False)
+    target = Column(String(160), nullable=True, comment="文章 ID 等事件目标")
+    visitor_hash = Column(String(64), nullable=False)
+    session_hash = Column(String(64), nullable=False)
+    referrer_host = Column(String(255), nullable=True)
+    device_type = Column(String(20), nullable=False, default="unknown")
+    browser = Column(String(30), nullable=False, default="unknown")
+    occurred_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("idx_analytics_occurred_at", "occurred_at"),
+        Index("idx_analytics_event_time", "event_type", "occurred_at"),
+        Index("idx_analytics_visitor_time", "visitor_hash", "occurred_at"),
+        Index("idx_analytics_session_time", "session_hash", "occurred_at"),
+        Index("idx_analytics_path_time", "path", "occurred_at"),
+    )
+
+
 def get_default_sources() -> list[Source]:
-    """返回 30+ 默认数据源 — 全部使用可直接访问的源，不依赖 RSSHub"""
+    """返回默认数据源 — 全部使用可直接访问的源，不依赖 RSSHub"""
     return [
         # ═══════════════ 英文 RSS (直接源) ═══════════════
         Source(name="Hacker News AI", url="https://news.ycombinator.com/",
@@ -220,17 +251,13 @@ def get_default_sources() -> list[Source]:
                feed_url="https://openai.com/blog/rss.xml",
                type="rss", category="LLM", language="en"),
         Source(name="Anthropic News", url="https://www.anthropic.com/news",
-               feed_url="https://www.anthropic.com/feed.xml",
-               type="rss", category="LLM", language="en"),
+               type="anthropic_news", category="LLM", language="en"),
         Source(name="Google AI Blog", url="https://blog.google/technology/ai/",
                feed_url="https://blog.google/technology/ai/rss/",
                type="rss", category="深度文章", language="en"),
         Source(name="Google DeepMind", url="https://deepmind.google/discover/blog/",
-               feed_url="https://deepmind.google/blog/feed.xml",
+               feed_url="https://deepmind.google/blog/rss.xml",
                type="rss", category="深度文章", language="en"),
-        Source(name="Meta AI Blog", url="https://ai.meta.com/blog/",
-               feed_url="https://ai.meta.com/blog/feed/",
-               type="rss", category="LLM", language="en"),
         Source(name="The Verge AI", url="https://www.theverge.com/ai-artificial-intelligence",
                feed_url="https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
                type="rss", category="行业新闻", language="en"),
@@ -241,13 +268,10 @@ def get_default_sources() -> list[Source]:
                feed_url="https://venturebeat.com/category/ai/feed/",
                type="rss", category="行业新闻", language="en"),
         Source(name="Ars Technica AI", url="https://arstechnica.com/ai/",
-               feed_url="https://feeds.arstechnica.com/arstechnica/ai",
-               type="rss", category="行业新闻", language="en"),
-        Source(name="The Register AI", url="https://www.theregister.com/software/ai_ml/",
-               feed_url="https://www.theregister.com/software/ai_ml/headlines.atom",
+               feed_url="https://feeds.arstechnica.com/arstechnica/technology-lab",
                type="rss", category="行业新闻", language="en"),
         Source(name="MIT Tech Review AI", url="https://www.technologyreview.com/topic/artificial-intelligence/",
-               feed_url="https://www.technologyreview.com/feed/topic/artificial-intelligence/",
+               feed_url="https://www.technologyreview.com/topic/artificial-intelligence/feed/",
                type="rss", category="深度文章", language="en"),
         Source(name="Towards Data Science", url="https://towardsdatascience.com/",
                feed_url="https://towardsdatascience.com/feed",
@@ -259,10 +283,7 @@ def get_default_sources() -> list[Source]:
                feed_url="https://www.marktechpost.com/feed/",
                type="rss", category="LLM", language="en"),
         Source(name="Wired AI", url="https://www.wired.com/tag/artificial-intelligence/",
-               feed_url="https://www.wired.com/feed/category/artificial-intelligence/latest/rss",
-               type="rss", category="行业新闻", language="en"),
-        Source(name="Analytics India Mag", url="https://analyticsindiamag.com/",
-               feed_url="https://analyticsindiamag.com/feed/",
+               feed_url="https://www.wired.com/feed/tag/ai/latest/rss",
                type="rss", category="行业新闻", language="en"),
 
         # ── 论文 ──
@@ -280,7 +301,7 @@ def get_default_sources() -> list[Source]:
 
         # ── InfoQ (直接 RSS) ──
         Source(name="InfoQ AI/ML", url="https://www.infoq.com/ai-ml-data-engineering/",
-               feed_url="https://feed.infoq.com/ai-ml-data-engineering/",
+               feed_url="https://feed.infoq.com/",
                type="rss", category="深度文章", language="en"),
 
         # ═══════════════ 中文源 (直接网站抓取，不依赖 RSSHub) ═══════════════
@@ -298,14 +319,6 @@ def get_default_sources() -> list[Source]:
         Source(name="少数派 AI", url="https://sspai.com/tag/AI",
                feed_url="https://sspai.com/feed",
                type="rss", category="AI工具", language="zh"),
-        # CSDN AI - 直接 RSS
-        Source(name="CSDN AI", url="https://www.csdn.net/nav/ai",
-               feed_url="https://blog.csdn.net/nav/ai/rss/list",
-               type="rss", category="深度文章", language="zh"),
-        # 知乎 AI 话题 - 直接抓网页
-        Source(name="知乎 AI", url="https://www.zhihu.com/topic/19583367/hot",
-               type="generic_html", category="LLM", language="zh"),
-
         # ═══════════════ AI 公司官方博客 ═══════════════
         Source(name="Together AI Blog", url="https://www.together.ai/blog",
                feed_url="https://www.together.ai/blog/rss.xml",
@@ -327,26 +340,65 @@ def get_default_sources() -> list[Source]:
         Source(name="Tom's Hardware", url="https://www.tomshardware.com/",
                feed_url="https://www.tomshardware.com/feeds/all",
                type="rss", category="AI硬件", language="en"),
-        Source(name="AnandTech", url="https://www.anandtech.com/",
-               feed_url="https://www.anandtech.com/rss",
-               type="rss", category="AI硬件", language="en"),
-        Source(name="Videocardz", url="https://videocardz.com/",
-               feed_url="https://videocardz.com/feed",
-               type="rss", category="AI硬件", language="en"),
-        Source(name="Wccftech", url="https://wccftech.com/",
-               feed_url="https://wccftech.com/feed/",
-               type="rss", category="AI硬件", language="en"),
         Source(name="Serve The Home", url="https://www.servethehome.com/",
                feed_url="https://www.servethehome.com/feed/",
+               type="rss", category="AI硬件", language="en"),
+        Source(name="TechPowerUp", url="https://www.techpowerup.com/",
+               feed_url="https://www.techpowerup.com/rss/news",
+               type="rss", category="AI硬件", language="en"),
+        Source(name="Phoronix", url="https://www.phoronix.com/",
+               feed_url="https://www.phoronix.com/rss.php",
                type="rss", category="AI硬件", language="en"),
         Source(name="SemiAnalysis", url="https://www.semianalysis.com/",
                feed_url="https://www.semianalysis.com/feed/",
                type="rss", category="AI硬件", language="en"),
         Source(name="超能网", url="https://www.expreview.com/",
-               feed_url="https://www.expreview.com/feed",
+               feed_url="https://www.expreview.com/rss.php",
                type="rss", category="AI硬件", language="zh"),
         Source(name="Chiphell", url="https://www.chiphell.com/",
                type="generic_html", category="AI硬件", language="zh"),
+
+        # ═══════════════ 财经政经资讯 ═══════════════
+        Source(name="中国新闻网财经", url="https://www.chinanews.com.cn/finance/",
+               feed_url="https://www.chinanews.com.cn/rss/finance.xml",
+               type="rss", category="财经政经", language="zh"),
+        Source(name="中国新闻网时政", url="https://www.chinanews.com.cn/china/",
+               feed_url="https://www.chinanews.com.cn/rss/china.xml",
+               type="rss", category="财经政经", language="zh"),
+        Source(name="BBC Business", url="https://www.bbc.com/news/business",
+               feed_url="https://feeds.bbci.co.uk/news/business/rss.xml",
+               type="rss", category="财经政经", language="en"),
+        Source(name="BBC World", url="https://www.bbc.com/news/world",
+               feed_url="https://feeds.bbci.co.uk/news/world/rss.xml",
+               type="rss", category="财经政经", language="en"),
+
+        # ═══════════════ 游戏资讯 ═══════════════
+        Source(name="Eurogamer News", url="https://www.eurogamer.net/news",
+               feed_url="https://www.eurogamer.net/feed/news",
+               type="rss", category="游戏资讯", language="en"),
+        Source(name="GamesIndustry.biz", url="https://www.gamesindustry.biz/",
+               feed_url="https://www.gamesindustry.biz/feed",
+               type="rss", category="游戏资讯", language="en"),
+        Source(name="PC Gamer", url="https://www.pcgamer.com/news/",
+               feed_url="https://www.pcgamer.com/rss/",
+               type="rss", category="游戏资讯", language="en"),
+        Source(name="IGN", url="https://www.ign.com/news",
+               feed_url="https://feeds.feedburner.com/ign/all",
+               type="rss", category="游戏资讯", language="en"),
+
+        # ═══════════════ 重大社会新闻 ═══════════════
+        Source(name="中国新闻网社会", url="https://www.chinanews.com.cn/sh/",
+               feed_url="https://www.chinanews.com.cn/rss/society.xml",
+               type="rss", category="社会要闻", language="zh"),
+        Source(name="人民网社会", url="http://society.people.com.cn/",
+               feed_url="https://www.people.com.cn/rss/society.xml",
+               type="rss", category="社会要闻", language="zh"),
+        Source(name="中央社社会", url="https://www.cna.com.tw/list/asoc.aspx",
+               feed_url="https://feeds.feedburner.com/rsscna/social",
+               type="rss", category="社会要闻", language="zh"),
+        Source(name="BBC Top Stories", url="https://www.bbc.com/news",
+               feed_url="https://feeds.bbci.co.uk/news/rss.xml",
+               type="rss", category="社会要闻", language="en"),
     ]
 
 
@@ -359,7 +411,7 @@ def init_db():
     # ─── FTS5 全文搜索虚拟表 ──────────────────────────
     try:
         import sqlite3
-        if DATABASE_URL.startswith("sqlite"):
+        if IS_SQLITE:
             raw = sqlite3.connect(db_path)
             raw.execute("""
                 CREATE VIRTUAL TABLE IF NOT EXISTS articles_fts USING fts5(

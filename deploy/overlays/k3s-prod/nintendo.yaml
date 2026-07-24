@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nintendo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ai-news-hub
+      app.kubernetes.io/component: nintendo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ai-news-hub
+        app.kubernetes.io/component: nintendo
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: nintendo
+          image: ai-news-api:k3s-ha
+          imagePullPolicy: Never
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - configMapRef: {name: api-config}
+            - secretRef: {name: api-secrets, optional: true}
+          env:
+            - {name: APP_ROLE, value: api}
+            - {name: AUTO_CREATE_SCHEMA, value: "false"}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: DATABASE_URL}
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+          volumeMounts:
+            - {name: state, mountPath: /app/state}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: state
+          persistentVolumeClaim: {claimName: api-state}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nintendo
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: ai-news-hub
+    app.kubernetes.io/component: nintendo
+  ports:
+    - {name: http, port: 8000, targetPort: http, nodePort: 30081}
